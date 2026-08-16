@@ -144,7 +144,7 @@ const Header = ({ scrolled }) => {
     { name: 'محصولات ویژه', icon: FaTrophy, path: '/products?special=true' },
     { name: 'پرفروش‌ها', icon: BiTrendingUp, path: '/products?trending=true' },
     { name: 'تخفیف‌ها', icon: FaGift, path: '/products?discount=true' },
-    { name: 'ارسال سریع', icon: FaShippingFast, path: '/shipping' }
+    { name: 'ارسال سریع', icon: FaShippingFast, path: '/products?discount=true' }
   ];
 
   return (
