@@ -221,7 +221,7 @@ export default function Product() {
                   <span className="flex items-center gap-2">
                     <span className="text-base">{category.icon}</span>
                     <span className="hidden sm:inline">{category.name}</span>
-                    <span className="sm:hidden">{category.name.slice(0, 3)}</span>
+                    <span className="sm:hidden">{category.name}</span>
                   </span>
                 </button>
               ))}
