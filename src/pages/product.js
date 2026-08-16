@@ -1,318 +1,385 @@
+// src/pages/ProductDetail.js
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import SliderProduct from '../components/sliderProduct/sliderProduct';
-import StarRating from '../components/stars/stars';
-import { IoIosArrowBack } from "react-icons/io";
-import { HiInformationCircle } from "react-icons/hi";
-import { SiTicktick } from "react-icons/si";
-import showToast from '../components/toastify/toastify';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import '../components/customNotif/customNotif.css';
-import Loader from '../components/loder/loder';
-import Footer from './../components/footer/footer.js';
-import supabase from '../supabase-client.js';
-import { Bolt } from '@mui/icons-material';
+import { useParams, useNavigate } from 'react-router-dom';
+import Header from './../components/layout/Header';
+import Footer from './../components/layout/Footer';
+import Toast from '../components/toastify/Toast';
+import { getProductById, addToCart, isAuthenticated } from './../services/api';
 
-
-export default function Product() {
-  const [allproducts, setAllProducts] = useState([]);
-  const [allproductCard, setAllProductsCard] = useState([]);
-  const [mainProduct, setMainProduct] = useState([]);
-  const [productCardId, setProductCardId] = useState(null);
-  const [repeat, setRepeat] = useState(false);
-  const [color, setColor] = useState('');
-  const [size, setSize] = useState('');
+export default function ProductDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
-  let Params = useParams();
+  const [error, setError] = useState(null);
+  const [quantity, setQuantity] = useState(1);
+  const [selectedColor, setSelectedColor] = useState('');
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
 
-
-  useEffect(() => {
-    getProducts()
-    getProductCard()
-  }, []);
-
-  const getProducts = async () => {
-    const { data, error } = await supabase.from("products").select("*");
-    if (error) {
-      console.log("Error fetching", error);
-    } else {
-      setAllProducts(data)
-      console.log(data);
-    }
-  }
-
-
-  useEffect(() => {
-    let selectProduct = allproducts.filter((product) => {
-      return product.id == Params.postID;
-    })
-    console.log(selectProduct);
-    setMainProduct(selectProduct);
-  }, [allproducts]);
-
-
-  useEffect(() => {
-    const handleBeforeUnload = (event) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-    };
-  });
-
-
-  const getProductCard = async () => {
-    const { data, error } = await supabase.from("card").select("*");
-    if (error) {
-      console.log("Error fetching", error);
-    } else {
-      setAllProductsCard(data)
-      console.log(data);
-    }
-  }
-
-  useEffect(() => {
-    if (allproductCard.length > 0 && mainProduct.length > 0) {
-      allproductCard.forEach(item => {
-
-        if (item.code === mainProduct[0].id) {
-          setRepeat(true);
-          setProductCardId(item.id);
-        }
-      });
-    }
-  }, [allproductCard, mainProduct]);
-
-  const handleColorChange = (event) => {
-    const { value, checked } = event.target;
-    setColor(checked ? value : '');
+  // تابع نمایش پیام
+  const showToastMessage = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 3000);
   };
 
-  const handelSizaChange = (event) => {
-    setSize(event.target.value)
-  }
+  // دریافت اطلاعات محصول از API
+  useEffect(() => {
+    const fetchProduct = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await getProductById(id);
+        setProduct(data);
+          
+        // تنظیم رنگ پیش‌فرض
+        if (data.colors) {
+          const colorsArray = data.colors.split(',');
+          setSelectedColor(colorsArray[0].trim());
+        }
+      } catch (err) {
+        console.error('خطا در دریافت محصول:', err);
+        setError('محصول مورد نظر یافت نشد');
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const addCard = async () => {
-    if (color === '' && size === '') {
-      showToast('لطفا رنگ و سایز کالا را انتخاب کنید', 'toast-custom-error')
+    if (id) {
+      fetchProduct();
+    }
+  }, [id]);
+
+  // بررسی اینکه آیا محصول تخفیف دارد (id فرد = تخفیف دارد)
+  const hasDiscount = () => {
+    if (!product) return false;
+    return product.id % 2 === 1;
+  };
+
+  // محاسبه قیمت اصلی (قبل از تخفیف) برای محصولات تخفیف دار
+  const getOriginalPrice = () => {
+    if (!product) return 0;
+    if (hasDiscount()) {
+      // قیمت اصلی = قیمت نهایی / 0.85
+      return Math.floor(product.price / 0.85);
+    }
+    return product.price;
+  };
+
+  // محاسبه قیمت نهایی (بعد از تخفیف)
+  const getFinalPrice = () => {
+    if (!product) return 0;
+    return product.price; // قیمت دیتابیس خودش قیمت نهایی هست
+  };
+
+  // محاسبه درصد تخفیف
+  const getDiscountPercent = () => {
+    if (!product) return 0;
+    if (hasDiscount()) {
+      const original = getOriginalPrice();
+      const discountAmount = original - product.price;
+      return Math.round((discountAmount / original) * 100);
+    }
+    return 0;
+  };
+
+  // تابع فرمت قیمت
+  const formatPrice = (price) => {
+    if (!price && price !== 0) return '0';
+    return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  };
+
+  // تابع افزودن به سبد خرید
+  const handleAddToCart = async () => {
+    const authenticated = await isAuthenticated();
+    if (!authenticated) {
+      showToastMessage('لطفا ابتدا وارد حساب کاربری خود شوید', 'warning');
+      setTimeout(() => navigate('/register'), 1500);
       return;
     }
-
-    if (repeat) {
-      let updatedProductCard = [...allproductCard]
-
-      updatedProductCard.some((item) => {
-        if (item.code === mainProduct[0].id) {
-          item.count += 1
-          return true
-        }
-      })
-
-      let finalUupdatedProductCard = updatedProductCard.find(item => item.code === mainProduct[0].id)
-      let updateCounte = finalUupdatedProductCard.count
-      const { data, error } = await supabase
-        .from('card')
-        .update({ count: updateCounte })
-        .eq('id', productCardId);
-      if (error) {
-        console.error('Error updating product count:', error);
-      } else {
-        console.log('Product count updated:', data);
-        showToast("به تعداد این محصول در سبد خرید افزوده شد", 'toast-custom-success')
-      }
-
-    } else {
-      let product = {
-        title: mainProduct[0].title,
-        price: mainProduct[0].price,
-        discount: mainProduct[0].discount,
-        img: mainProduct[0].img,
-        code: mainProduct[0].id,
-        color: color,
-        size: size,
-        count: 1
-      }
-
-      const { data, error } = await supabase
-        .from("card")
-        .insert([product])
-        .single();
-
-      if (error) {
-        console.log("Error adding todo", error);
-      } else {
-        console.log(data);
-        showToast("محصول مورد نظر به سبد خرید افزوده شد", 'toast-custom-success')
-      }
+    
+    setAddingToCart(true);
+    try {
+      await addToCart(product.id, quantity, selectedColor);
+      showToastMessage(`${quantity} عدد ${product.name} به سبد خرید اضافه شد`, 'success');
+    } catch (error) {
+      showToastMessage('خطا در افزودن به سبد خرید', 'error');
+    } finally {
+      setAddingToCart(false);
     }
+  };
+
+  // تابع اصلاح مسیر تصویر
+  const getImageUrl = (imagePath) => {
+    if (!imagePath) return null;
+    
+    let cleanPath = imagePath;
+    if (cleanPath.startsWith('./')) {
+      cleanPath = cleanPath.substring(1);
+    }
+    
+    return cleanPath;
+  };
+
+  // رنگ‌های مناسب برای نمایش
+  const colorStyles = {
+    'مشکی': 'bg-gray-900',
+    'سفید': 'bg-white border border-gray-300',
+    'قرمز': 'bg-red-600',
+    'آبی': 'bg-blue-600',
+    'سبز': 'bg-green-600',
+    'زرد': 'bg-yellow-500',
+    'نارنجی': 'bg-orange-500',
+    'بنفش': 'bg-purple-600',
+    'صورتی': 'bg-pink-500',
+    'طلایی': 'bg-yellow-600',
+    'نقره‌ای': 'bg-gray-400',
+    'خاکستری': 'bg-gray-500',
+    'سرمه‌ای': 'bg-indigo-800',
+    'طوسی': 'bg-gray-400',
+  };
+
+  if (loading) {
+    return (
+      <>
+        <Header />
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-slate-800 to-gray-900">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+            <p className="text-slate-300">در حال بارگذاری محصول...</p>
+          </div>
+        </div>
+        <Footer />
+      </>
+    );
   }
+
+  if (error || !product) {
+    return (
+      <>
+        <Header />
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-slate-800 to-gray-900">
+          <div className="text-center bg-red-500/10 backdrop-blur-sm p-8 rounded-2xl border border-red-500/30">
+            <div className="text-6xl mb-4">⚠️</div>
+            <p className="text-red-400 text-lg">{error || 'محصول یافت نشد'}</p>
+            <button 
+              onClick={() => navigate('/products')}
+              className="mt-4 px-6 py-2 bg-yellow-500 text-gray-900 rounded-lg hover:bg-yellow-600 transition"
+            >
+              بازگشت به محصولات
+            </button>
+          </div>
+        </div>
+        <Footer />
+      </>
+    );
+  }
+
+  const finalPrice = getFinalPrice();
+  const originalPrice = getOriginalPrice();
+  const discountPercent = getDiscountPercent();
+  const discountActive = hasDiscount();
+  const colorsArray = product.colors ? product.colors.split(',').map(c => c.trim()) : [];
+
+  console.log('Product:', product);
+  console.log('Has Discount:', discountActive);
+  console.log('Final Price:', finalPrice);
+  console.log('Original Price:', originalPrice);
+  console.log('Discount Percent:', discountPercent);
 
   return (
     <>
-      <ToastContainer />
-      {mainProduct.length ? (
-        <div className="flex flex-col md:flex-row justify-between align-middle mt-4 px-5">
-          <div className="w-full md:w-[35%] mt-4  h-auto md:h-[37vw] flex flex-col bg-[#e4e4e7] align-middle justify-center rounded-lg  px-2 py-5 md:p-10">
-            <SliderProduct allimage={mainProduct[0].allImg} />
-          </div>
+      <Header />
+      <Toast 
+        isVisible={toast.show} 
+        message={toast.message} 
+        type={toast.type} 
+        onClose={() => setToast({ ...toast, show: false })}
+      />
+      
+      <div className="min-h-screen mt-20 bg-gradient-to-br from-gray-900 via-slate-800 to-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          {/* دکمه بازگشت */}
+          <button
+            onClick={() => navigate('/products')}
+            className="mb-6 flex items-center gap-2 text-slate-400 hover:text-yellow-500 transition group"
+          >
+            <svg className="w-5 h-5 group-hover:-translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            بازگشت به محصولات
+          </button>
 
-          <div className=" w-full md:w-[40%] mt-4  h-auto md:h-[37vw] flex flex-col  align-middle bg-[#e4e4e7] px-8 py-3 rounded-lg">
-            <div className=' flex flex-col h-full justify-evenly align-middle'>
-              <h2 className="mb-4  md:mb-2 text-lg md:text-2xl py-1 font-bold text-gray-800  ">
-                نام محصول : {mainProduct[0].title}
-              </h2>
-              <div className='w-full h-[2px] bg-gray-300 mb-2 xl:-mb-5 mt-1 md:mt-2'></div>
-              <div className='flex my-1 md:my-6 2xl:my-1 justify-start align-baseline '>
-                <StarRating rating={mainProduct[0].score} />
-                <span className=' mr-2 text-base'>( {mainProduct[0].score} )</span>
-                <div className='bg-white pb-0 py-1 px-3 rounded-lg mr-2  flex justify-center '>
-                  <span className=' text-sm '>22دیدگاه</span>
-                  <IoIosArrowBack />
+          {/* کارت اصلی محصول */}
+          <div className="bg-slate-800/50 backdrop-blur-sm rounded-3xl shadow-2xl border border-yellow-500/20 overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-6 md:p-8">
+              
+              {/* بخش تصویر */}
+              <div className="space-y-4">
+                <div className="relative group">
+                  <div className="absolute inset-0 bg-gradient-to-r from-slate-100/5 to-transparent rounded-2xl blur-xl"></div>
+                  <img 
+                    src={getImageUrl(product.images)} 
+                    alt={product.name}
+                    className="w-full h-[400px] md:h-[500px] object-cover rounded-2xl shadow-lg border border-yellow-500/30 hover:scale-105 transition-transform duration-500"
+                    onError={(e) => {
+                      e.target.src = 'https://placehold.co/600x400/1e293b/fbbf24?text=Image+Not+Found';
+                    }}
+                  />
+                  {/* نشان تخفیف روی تصویر */}
+                  {discountActive && (
+                    <div className="absolute top-4 left-4 bg-red-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold animate-pulse">
+                      🔥 {discountPercent}% تخفیف ویژه
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className='mb-4 md:mb-2 2xl:mb-4 w-full h-[2px] bg-gray-300 mt-2 xl:-mt-5'></div>
 
-              <div className='mb-4 md:mb-2 2xl:mb-4  flex justify-between align-middle mt-4'>
-                <div className="flex w-[100%] align-baseline justify-start mb-4">
-                  <h1 className="ml-2 md:ml-5 text-base md:text-lg mt-2">
-                    رنگ:
+              {/* بخش اطلاعات محصول */}
+              <div className="space-y-6">
+                {/* دسته‌بندی */}
+                <div className="inline-block px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-400 text-sm w-fit">
+                  {product.category}
+                </div>
+
+                {/* نام محصول */}
+                <div>
+                  <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">
+                    {product.name}
                   </h1>
-                  {mainProduct[0].color.map((item, index) => (
-                    <div
-                      key={index}
-                      style={{ backgroundColor: item }}
-                      className={`w-7 h-7 md:w-9 md:h-9 rounded-full ml-3 md:ml-5 relative`}
-                    >
-                      <input
-                        type="checkbox"
-                        className={`w-3 h-3 md:w-4 md:h-4 cursor-pointer text-blue-600 absolute -bottom-1 -right-1`}
-                        value={item}
-                        checked={color === item}
-                        onChange={handleColorChange}
-                      />
-                    </div>
-                  ))}
+                  <div className="h-1 w-20 bg-yellow-500 rounded-full"></div>
                 </div>
 
-                <div className='flex align-middle'>
-                  <label htmlFor="size " className='text-base md:text-lg '>سایز:</label>
-                  <select name="size" className='w-20 h-8 px-2 mr-2 md:mr-4 rounded-md text-base md:text-lg cursor-pointer' onChange={handelSizaChange} >
-                    {mainProduct[0].size.map((size, index) => (
-                      <option key={index} value={size}>{size}</option>
-                    ))}
-                  </select>
-
+                {/* قیمت */}
+                <div className="space-y-2">
+                  <div className="flex items-baseline gap-3 flex-wrap">
+                    <span className="text-4xl font-bold text-yellow-500">
+                      {formatPrice(finalPrice)} تومان
+                    </span>
+                    {discountActive && (
+                      <span className="text-lg text-slate-400 line-through">
+                        {formatPrice(originalPrice)} تومان
+                      </span>
+                    )}
+                  </div>
+                  {discountActive && (
+                    <div className="text-green-500 text-sm font-semibold">
+                      {discountPercent}% تخفیف ویژه - شما {formatPrice(originalPrice - finalPrice)} تومان صرفه‌جویی می‌کنید
+                    </div>
+                  )}
                 </div>
 
-              </div>
+                {/* انتخاب رنگ */}
+                {colorsArray.length > 0 && (
+                  <div className="space-y-3">
+                    <label className="block text-slate-300 font-semibold text-lg">
+                      انتخاب رنگ
+                    </label>
+                    <div className="flex flex-wrap gap-3">
+                      {colorsArray.map((color) => (
+                        <button
+                          key={color}
+                          onClick={() => setSelectedColor(color)}
+                          className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium transition-all duration-300 ${
+                            selectedColor === color
+                              ? 'bg-yellow-500 text-gray-900 shadow-lg shadow-yellow-500/50 scale-105'
+                              : 'bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white'
+                          }`}
+                        >
+                          <div className={`w-3 h-3 rounded-full ${colorStyles[color] || 'bg-gray-500'}`}></div>
+                          {color}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-              <div className="mb-4 md:mb-2 2xl:mb-4 ">
-                <h3 className="text-lg md:text-xl font-semibold text-gray-700">ویژگی‌ها</h3>
-                <div className='grid grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-5 md:gap-10 mt-3 px-1'>
-                  {mainProduct[0].feature.map((item, index) => (
-                    <div key={index} className='bg-white text-base md:text-lg w-30 md:w-24 2xl:w-25 h-15 p-2 rounded-xl flex  flex-col  justify-between'>
-                      <span className='text-sm text-gray-600 '>{item.title}</span>
+                {/* توضیحات محصول */}
+                <div className="space-y-2">
+                  <h3 className="text-slate-300 font-semibold text-lg">توضیحات محصول</h3>
+                  <p className="text-slate-400 leading-relaxed">
+                    {product.description || 'توضیحاتی برای این محصول ثبت نشده است.'}
+                  </p>
+                </div>
 
-                      <span className='text-base md:text-lg text-gray-900 text-center'> {item.text} </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className=' flex flex-col md:flex-row justify-between'>
-                <div className=" mb-4 w-[100%] md:w-[50%] ">
-                  <h3 className="text-lg md:text-xl font-semibold text-gray-700 mb-3">فروشنده</h3>
-                  <div className='flex align-middle mt-2'>
-                    <SiTicktick size={20} />
-                    <p className="text-gray-600 mr-2 text:lg">کالای دیجیتال</p>
-                  </div>
-                  <div className='flex align-middle mt-2'>
-                    <SiTicktick size={20} />
-                    <p className="text-gray-600 mr-2 text:lg">گارانتی ۱۲ ماهه کالای دیجیتال</p>
-                  </div>
-                  <div className='flex align-middle mt-2'>
-                    <SiTicktick size={20} />
-                    <p className="text-gray-600 mr-2 text:lg">موجود در انبار فشن شاپ</p>
-                  </div>
-                  <div className='flex align-middle mt-2'>
-                    <SiTicktick size={20} />
-                    <p className="text-gray-600 mr-2 text:lg">امکان ارسال فوری (شهر تهران)</p>
-                  </div>
-                  <div className='flex align-middle mt-2'>
-                    <SiTicktick size={20} />
-                    <p className="text-gray-600 mr-2 text:lg">امکان بازگشت کالا</p>
-                  </div>
-                </div>
-                <div className="mb-4 w-[100%] md:w-[50%] h-full flex flex-col justify-end  py-2 md:py-6 pr-0 md:pr-8">
-                  <div className='flex flex-row-reverse  justify-between mb-5 '>
-                    <div className='flex flex-col'>
-                      <span className='font-DanaDemiBold text-base md:text-lg font-extrabold '>{mainProduct[0].price}تومان</span>
-                      {mainProduct.discount > 0 && (
-                        <span className='ml-5 font-DanaDemiBold text-sm  line-through opacity-50'>{mainProduct[0].price + (mainProduct[0].price * (mainProduct[0].discount / 100))}</span>
-                      )}
-                    </div>
-                    <div className='w-12 h-full'>
-                      {mainProduct[0].discount > 0 && (
-                        <span className=' font-DanaDemiBold justify-center align-bottom   text-xs md:text-sm py-1 px-3 md:pt-1 bg-[#da2f4e]  rounded-md md:rounded-xl '>{mainProduct[0].discount}%</span>
-                      )}
+                {/* دکمه افزودن به سبد خرید */}
+                <div className="space-y-4 pt-4">
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 bg-slate-700 rounded-lg p-1">
+                      <button
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        disabled={addingToCart}
+                        className="w-10 h-10 rounded-md bg-slate-600 text-white hover:bg-slate-500 transition-colors text-xl font-bold disabled:opacity-50"
+                      >
+                        -
+                      </button>
+                      <span className="text-white font-semibold text-xl min-w-[50px] text-center">
+                        {quantity}
+                      </span>
+                      <button
+                        onClick={() => setQuantity(quantity + 1)}
+                        disabled={addingToCart}
+                        className="w-10 h-10 rounded-md bg-slate-600 text-white hover:bg-slate-500 transition-colors text-xl font-bold disabled:opacity-50"
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
-                  <button className="w-full bg-[#da2f4e]  text-white py-2 rounded hover:bg-blue-600 transition duration-200" onClick={addCard}>
-                    افزودن به سبد خرید
+                  
+                  <button
+                    onClick={handleAddToCart}
+                    disabled={addingToCart}
+                    className="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-gray-900 font-bold py-4 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-yellow-500/30 flex items-center justify-center gap-2 text-lg disabled:opacity-50 disabled:transform-none"
+                  >
+                    {addingToCart ? (
+                      <>
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-900"></div>
+                        در حال افزودن...
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.4 2.5a1 1 0 001.4 1.3L11 15M17 13l1.4 2.5a1 1 0 01-1.4 1.3L13 15" />
+                        </svg>
+                        افزودن به سبد خرید
+                      </>
+                    )}
                   </button>
                 </div>
-              </div>
-            </div>
-          </div>
 
-          <div className="w-full md:w-[23%] mt-4 bg-[#555557] text-white  h-auto md:h-[37vw] bg- rounded-lg p-4">
-            <h1 className='text-lg md:text-xl mb-6'>قوانین فروشگاه فشن شاپ</h1>
-            <div className='flex flex-col align-middle justify-center mt-4'>
-              <div className='flex align-middle'>
-                <HiInformationCircle size={25} />
-                <h1 className='text-lg md:text-xl mr-2'>سیستم بازگشت کالا:</h1>
+                {/* ویژگی‌های اضافی */}
+                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-slate-700">
+                  <div className="flex items-center gap-3 text-slate-400">
+                    <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>ضمانت اصالت کالا</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-400">
+                    <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                    </svg>
+                    <span>پرداخت امن</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-400">
+                    <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                    <span>ارسال سریع</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-400">
+                    <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>۷ روز ضمانت بازگشت</span>
+                  </div>
+                </div>
               </div>
-              <span className=' text-base mr-2'>امکان بازگشت کالا در صورت عدم تطابق با توضیحات</span>
-            </div>
-            <div className='flex flex-col align-middle justify-center mt-4'>
-              <div className='flex align-middle'>
-                <HiInformationCircle size={25} />
-                <h1 className='text-lg md:text-xl mr-2'>اطلاعات محصول:</h1>
-              </div>
-              <span className='text-base mr-2'>تمامی مشخصات و ویژگی‌های محصول قبل از خرید بررسی شود</span>
-            </div>
-            <div className='flex flex-col align-middle justify-center mt-4'>
-              <div className='flex align-middle'>
-                <HiInformationCircle size={25} />
-                <h1 className='text-lg md:text-xl mr-2'>تحویل و ارسال:</h1>
-              </div>
-              <span className='text-base mr-2'>زمان‌بندی دقیق تحویل و شرایط ارسال محصولات</span>
-            </div>
-            <div className='flex flex-col align-middle justify-center mt-4'>
-              <div className='flex align-middle'>
-                <HiInformationCircle size={25} />
-                <h1 className='text-lg md:text-xl mr-2'>روش‌های پرداخت:</h1>
-              </div>
-              <span className='text-base mr-2'>انتخاب روش پرداخت امن و راحت</span>
-            </div>
-            <div className='flex flex-col align-middle justify-center mt-4'>
-              <div className='flex align-middle'>
-                <HiInformationCircle size={25} />
-                <h1 className='text-lg md:text-xl mr-2'>سوالات و پشتیبانی::</h1>
-              </div>
-              <span className='text-base mr-2'>دسترسی به خدمات پشتیبانی در صورت بروز مشکل یا سوال </span>
             </div>
           </div>
         </div>
-      ) : (
-        <div className='flex align-middle justify-center'>
-          <Loader />
-        </div>
-      )}
+      </div>
+
       <Footer />
     </>
   );

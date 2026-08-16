@@ -1,282 +1,550 @@
-import React, { useEffect, useState } from 'react'
-import IconButton from '@mui/material/IconButton';
-import DeleteIcon from '@mui/icons-material/Delete';
-import MinimizeIcon from '@mui/icons-material/Minimize';
-import AddIcon from '@mui/icons-material/Add';
-import ColorLensIcon from '@mui/icons-material/ColorLens';
-import StoreIcon from '@mui/icons-material/Store';
-import StraightenIcon from '@mui/icons-material/Straighten';
-import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
-import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import { Link } from 'react-router-dom';
-import { FaShoppingCart } from 'react-icons/fa';
-import Footer from './../components/footer/footer.js';
-import supabase from '../supabase-client.js';
-import Loader from '../components/loder/loder';
+// src/pages/Cart.js
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Header from './../components/layout/Header';
+import Footer from './../components/layout/Footer';
+import Toast from '../components/toastify/Toast';
+import { getCart, updateCartItem, removeFromCart, checkout, isAuthenticated, validateDiscountCode } from './../services/api';
 
-
-
-
-
-export default function Card() {
-  const [products, setProducts] = useState([])
-  const [totalPrice, setTotalPrice] = useState(0)
-  const [totalProfit, setTotalProfit] = useState(0)
-  const [loadin, setLoading] = useState(false)
-
+export default function Cart() {
+  const navigate = useNavigate();
+  const [cartItems, setCartItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [discountCode, setDiscountCode] = useState('');
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [subtotal, setSubtotal] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [shippingAddress, setShippingAddress] = useState({
+    fullname: '',
+    phone: '',
+    address: '',
+    city: '',
+    postalCode: ''
+  });
+  const [selectedItems, setSelectedItems] = useState([]);
 
   useEffect(() => {
-    getProductCard()
-    startLoader()
-
+    const checkAuth = async () => {
+      const authenticated = await isAuthenticated();
+      if (!authenticated) {
+        navigate("/register");
+        return;
+      }
+      fetchCart();
+    };
+    checkAuth();
   }, []);
 
-  const startLoader = () => {
-
-    setLoading(true)
-
-    setTimeout(() => {
-      setLoading(false)
-    }, 3000);
-  }
+  useEffect(() => {
+    const discountAmount = (subtotal * discountPercent) / 100;
+    setTotal(subtotal - discountAmount);
+  }, [subtotal, discountPercent]);
 
   useEffect(() => {
-    setTotalPrice(0)
-    setTotalProfit(0)
-    products.map(item => {
-      setTotalPrice((prevNumber) => {
-        return prevNumber + (item.price * item.count)
-      })
-
-      setTotalProfit((prexDiscount => {
-        return prexDiscount + ((item.price * (item.discount / 100) * item.count))
-      }))
-
-    })
-
-  }, [products])
-
-  const getProductCard = async () => {
-
-    const { data, error } = await supabase.from("card").select("*");
-    if (error) {
-      console.log("Error fetching", error);
-    } else {
-      setProducts(data)
-      console.log(data);
+    if (cartItems.length === 0 && discountPercent > 0) {
+      setDiscountPercent(0);
+      setDiscountCode('');
     }
+  }, [cartItems, discountPercent]);
 
-  }
+  const showToastMessage = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 3000);
+  };
 
-  const addCount = async (productId) => {
-    let usercard = [...products]
-    console.log(usercard);
-
-    usercard.some(item => {
-      if (item.id === productId) {
-        item.count = item.count != 10 ? item.count + 1 : item.count;
-        return true
+  const fetchCart = async () => {
+    setLoading(true);
+    try {
+      const data = await getCart();
+      setCartItems(data.items || []);
+      setSubtotal(data.subtotal || 0);
+      setSelectedItems((data.items || []).map(item => item.id));
+      if ((data.items || []).length === 0) {
+        setDiscountPercent(0);
+        setDiscountCode('');
       }
-      console.log(usercard);
-
-    })
-    const updatedProduct = usercard.find(item => item.id === productId);
-    if (updatedProduct) {
-      console.log(updatedProduct);
-
-
-      const { data, error } = await supabase
-        .from('card')
-        .update({ count: updatedProduct.count })
-        .eq('id', productId);
-
-      if (error) {
-        console.error('Error updating product price:', error);
-      } else {
-        console.log('pluse count:', data);
-        getProductCard()
-      }
-    }
-  }
-
-  const minusCount = async (productId) => {
-    let usercard = [...products]
-    console.log(productId);
-
-    usercard.some(item => {
-      if (item.id === productId) {
-        item.count = item.count != 1 ? item.count - 1 : item.count;
-        return true
-      }
-    })
-    const updatedProduct = usercard.find(item => item.id === productId);
-
-    if (updatedProduct) {
-      const { data, error } = await supabase
-        .from('card')
-        .update({ count: updatedProduct.count })
-        .eq('id', productId);
-
-      if (error) {
-        console.error('Error updating product price:', error);
-      } else {
-        console.log('minus count:', data);
-        getProductCard()
-      }
-    }
-  }
-
-  const deleteHandler = async (productId) => {
-
-    const { data, error } = await supabase
-      .from('card')
-      .delete()
-      .eq('id', productId);
-
-    if (error) {
-      console.error('Error deleting product:', error);
-    } else {
-      console.log('Product deleted:', data);
-      getProductCard()
-
+    } catch (error) {
+      console.error('خطا:', error);
+      showToastMessage('خطا در دریافت سبد خرید', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
+  const updateQuantity = async (itemId, newQuantity) => {
+    if (newQuantity < 1) return;
+    setLoading(true);
+    try {
+      await updateCartItem(itemId, newQuantity);
+      await fetchCart();
+      showToastMessage('تعداد محصول بروزرسانی شد', 'success');
+    } catch (error) {
+      showToastMessage('خطا در بروزرسانی', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const removeItem = async (itemId) => {
+    setLoading(true);
+    try {
+      await removeFromCart(itemId);
+      await fetchCart();
+      showToastMessage('محصول از سبد خرید حذف شد', 'success');
+    } catch (error) {
+      showToastMessage('خطا در حذف محصول', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleSelectItem = (itemId) => {
+    setSelectedItems(prev =>
+      prev.includes(itemId)
+        ? prev.filter(id => id !== itemId)
+        : [...prev, itemId]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedItems.length === cartItems.length) {
+      setSelectedItems([]);
+    } else {
+      setSelectedItems(cartItems.map(item => item.id));
+    }
+  };
+
+  const applyDiscount = async () => {
+    if (!discountCode.trim()) {
+      showToastMessage('لطفا کد تخفیف را وارد کنید', 'warning');
+      return;
+    }
+    
+    if (discountPercent > 0) {
+      showToastMessage('قبلاً کد تخفیف اعمال شده است', 'warning');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await validateDiscountCode(discountCode);
+      
+      if (result.valid) {
+        const percent = result.percent || result.discountPercent || 0;
+        setDiscountPercent(percent);
+        showToastMessage(`کد تخفیف اعمال شد! ${percent}% تخفیف`, 'success');
+        setDiscountCode('');
+      } else {
+        showToastMessage(result.message || 'کد تخفیف نامعتبر است', 'error');
+        setDiscountPercent(0);
+      }
+    } catch (error) {
+      console.error('خطا:', error);
+      showToastMessage('خطا در اعتبارسنجی کد تخفیف', 'error');
+      setDiscountPercent(0);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const removeDiscount = () => {
+    setDiscountPercent(0);
+    setDiscountCode('');
+    showToastMessage('تخفیف حذف شد', 'success');
+  };
+
+  const handleCheckout = async (e) => {
+    e.preventDefault();
+    
+    if (!shippingAddress.fullname || !shippingAddress.phone || !shippingAddress.city || !shippingAddress.address) {
+      showToastMessage('لطفا تمام فیلدهای اجباری را پر کنید', 'warning');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const orderData = {
+        ...shippingAddress,
+        items: cartItems.filter(item => selectedItems.includes(item.id)),
+        subtotal: subtotal,
+        discountPercent: discountPercent,
+        discountAmount: (subtotal * discountPercent) / 100,
+        total: total,
+        discountCode: discountCode || null
+      };
+      
+      await checkout(orderData);
+      showToastMessage('سفارش شما با موفقیت ثبت شد!', 'success');
+      
+      setTimeout(() => {
+        navigate('/');
+      }, 2000);
+    } catch (error) {
+      console.error('خطا:', error);
+      showToastMessage('خطا در ثبت سفارش', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectedTotal = cartItems
+    .filter(item => selectedItems.includes(item.id))
+    .reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  if (loading && cartItems.length === 0) {
+    return (
+      <>
+        <Header />
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-gray-600"></div>
+        </div>
+        <Footer />
+      </>
+    );
+  }
 
   return (
     <>
-      {
-        loadin ? (
-          <Loader />
-        ) : (
-          <>
-            {products.length ? (
-              <div className='font-DanaMedium mb-10'>
-                <div className='y-5 px-5 2xl:px-10 mt-4'>
-                  <div className='flex align-middle '>
-                    <h1 className='ml-2 text-xl md:text-2xl'>سبد خرید شما</h1>
-                    <span className='text-sm md:text-base text-gray-600'>({products.length}مرسوله)</span>
+      <Header />
+      <Toast isVisible={toast.show} message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />
+
+      <div className="min-h-screen mt-16 sm:mt-20 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 py-6 sm:py-8 px-3 sm:px-4">
+        <div className="container mx-auto max-w-7xl">
+          {/* Breadcrumb */}
+          <div className="text-sm text-gray-500 mb-4 flex items-center gap-2">
+            <span className="hover:text-gray-700 cursor-pointer">خانه</span>
+            <span>›</span>
+            <span className="text-gray-700 font-medium">سبد خرید</span>
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+            <span className="bg-gray-800 text-white p-2 rounded-xl">🛒</span>
+            <span>سبد خرید</span>
+            <span className="text-sm font-normal text-gray-500 bg-gray-200 px-3 py-1 rounded-full">
+              {cartItems.length} کالا
+            </span>
+          </h1>
+
+          {cartItems.length === 0 ? (
+            <div className="text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-7xl mb-4">🛒</div>
+              <p className="text-gray-500 text-xl">سبد خرید شما خالی است!</p>
+              <p className="text-gray-400 text-sm mt-2">برای خرید به صفحه محصولات بروید</p>
+              <button 
+                onClick={() => navigate('/products')} 
+                className="mt-6 bg-gray-800 hover:bg-gray-900 text-white px-8 py-3 rounded-xl font-medium transition-all duration-300 hover:shadow-lg hover:shadow-gray-800/20 active:scale-95"
+              >
+                مشاهده محصولات
+              </button>
+            </div>
+          ) : !showAddressForm ? (
+            <div className="flex flex-col lg:flex-row gap-6">
+              {/* Cart Items */}
+              <div className="lg:w-2/3">
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                  {/* Select All */}
+                  <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50">
+                    <div className="flex items-center gap-3">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedItems.length === cartItems.length && cartItems.length > 0}
+                          onChange={toggleSelectAll}
+                          className="w-4 h-4 accent-gray-700 rounded border-gray-300 cursor-pointer"
+                        />
+                        <span className="text-sm font-medium text-gray-700">انتخاب همه</span>
+                      </label>
+                      <span className="text-xs text-gray-400">({cartItems.length} کالا)</span>
+                    </div>
+                    <button 
+                      onClick={() => {
+                        if (window.confirm('آیا از حذف همه کالاها مطمئنید؟')) {
+                          cartItems.forEach(item => removeItem(item.id));
+                        }
+                      }}
+                      className="text-sm text-gray-400 hover:text-red-500 transition-colors"
+                    >
+                      حذف همه
+                    </button>
                   </div>
 
-                  <div className='flex flex-col md:flex-row justify-center align-middle'>
-
-                    <div className='w-[100%] md:w-[60%] 2xl:w-[50%] flex flex-col align-middle'>
-                      {products.map(product => (
-                        <div key={product.id} className=' flex flex-row-reverse md:flex-row justify-between align-middle mt-4 md:mt-8 p-4 rounded-lg bg-slate-100'>
-                          <div className='w-[45%] md:w-[30%] flex flex-col justify-center align-middle'>
-                            <img className='shadow-xl rounded-lg w-42 md:w-56 2xl:w-60 ' src={`../../${product.img}`} alt="" />
-                            <div className='w-42 md:w-56 2xl:w-60  bg-gray-100 rounded-lg flex flex-row-reverse md:flex-row justify-between align-middle mt-6 '>
-                              <div className='w-60 px-4 flex justify-between align-middle'>
-                                <div className='flex justify-center align-middle '>
-                                  <IconButton aria-label="add" size="large" onClick={() => addCount(product.id)}>
-                                    <AddIcon fontSize="inherit" color="primary" />
-                                  </IconButton>
-                                </div>
-                                <h1 className='text-xl mt-2'>{product.count}</h1>
-                                <div className='flex justify-center align-top -mt-3 '>
-                                  <IconButton aria-label="minus" size="large" onClick={() => minusCount(product.id)}>
-                                    <MinimizeIcon fontSize="inherit" color="primary" />
-                                  </IconButton>
-                                </div>
+                  {/* Items */}
+                  <div className="divide-y divide-gray-100">
+                    {cartItems.map(item => (
+                      <div key={item.id} className="p-4 hover:bg-gray-50/50 transition-colors">
+                        <div className="flex items-start gap-4">
+                          <label className="flex items-center h-full pt-1">
+                            <input
+                              type="checkbox"
+                              checked={selectedItems.includes(item.id)}
+                              onChange={() => toggleSelectItem(item.id)}
+                              className="w-4 h-4 accent-gray-700 rounded border-gray-300 cursor-pointer"
+                            />
+                          </label>
+                          <img 
+                            src={item.image || '/images/product/default.jpg'} 
+                            alt={item.name} 
+                            className="w-24 h-24 object-cover rounded-xl bg-gray-100 flex-shrink-0"
+                            onError={(e) => {
+                              e.target.src = 'https://placehold.co/100x100/e5e7eb/6b7280?text=No+Image';
+                            }}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                              <div>
+                                <h3 className="text-base font-medium text-gray-800 line-clamp-2">{item.name}</h3>
+                                {item.color && (
+                                  <p className="text-sm text-gray-500 mt-1">رنگ: {item.color}</p>
+                                )}
                               </div>
-                              <div className='w-8 md:w-14 flex justify-center align-middle bg-[#e4e4e7] rounded-tr-lg rounded-br-lg md:rounded-tl-lg md:rounded-bl-lg'>
-                                <IconButton aria-label="delete" size="large" onClick={() => deleteHandler(product.id)}>
-                                  <DeleteIcon fontSize="inherit" color='error' />
-                                </IconButton>
+                              <div className="text-left sm:text-right flex-shrink-0">
+                                <p className="text-lg font-bold text-gray-800">
+                                  {item.price.toLocaleString()} <span className="text-sm font-normal text-gray-400">تومان</span>
+                                </p>
                               </div>
                             </div>
-                          </div>
-                          <div className='w-[55%] md:w-[60%] mr-0 md:mr-16 2xl:mr-0'>
-                            <div>
-                              <h1 className='text-lg md:text-xl font-bold'>{product.title}</h1>
-                              <ul className='mt-6'>
-                                <li className='flex align-middle mb-3'>
-                                  <ColorLensIcon />
-                                  <div style={{ backgroundColor: product.color }} className='w-10 h-5 rounded-sm mr-2'></div>
-                                </li>
-                                <li className='flex align-middle mb-3'>
-                                  <StraightenIcon />
-                                  <span className='text-sm md:text-base mr-2'>{product.size}</span>
-                                </li>
-                                <li className='flex align-middle mb-3'>
-                                  <StoreIcon />
-                                  <span className='text-sm md:text-base mr-2'>فروشگاه فشن شاپ</span>
-                                </li>
-                                <li className='flex align-middle mb-3'>
-                                  <VerifiedUserIcon />
-                                  <span className='text-sm md:text-base mr-2'>گارانتی 24 ماهه</span>
-                                </li>
-                                <li className='flex align-middle mb-6'>
-                                  <LocalShippingIcon />
-                                  <span className='text-sm md:text-base mr-2'>ارسال در سراسر ایران</span>
-                                </li>
-                              </ul>
-                              <div >
-                                <div className=" h-full  ">
-                                  <span className='text-sm md:text-lg'>قیمت محصول:</span>
-
-                                  <div className='w-44 pt-2 flex flex-row-reverse  justify-between '>
-                                    <div className='flex flex-col'>
-                                      <span className='font-DanaDemiBold  text-lg md:text-xl font-bold'>{(product.price) * product.count}  <span className='text-sm md:text-base'>تومان</span> </span>
-                                      {product.discount > 0 && (
-                                        <span className='ml-5 font-DanaDemiBold text-sm  line-through opacity-50'>{(product.price + (product.price * (product.discount / 100))) * product.count}</span>
-                                      )}
-                                    </div>
-                                    <div className='w-12 h-full'>
-                                      {product.discount > 0 && (
-                                        <span className=' font-DanaDemiBold justify-center align-bottom   text-xs md:text-sm py-1 px-3 md:pt-1 bg-[#da2f4e]  rounded-md md:rounded-xl '>{product.discount}%</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                </div>
-
+                            <div className="flex items-center justify-between mt-3">
+                              <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
+                                <button 
+                                  onClick={() => updateQuantity(item.id, item.quantity + 1)} 
+                                  disabled={loading}
+                                  className="w-8 h-8 rounded-lg hover:bg-gray-200 text-gray-600 font-bold transition-colors disabled:opacity-50"
+                                >
+                                  +
+                                </button>
+                                <span className="w-10 text-center text-gray-800 font-medium">{item.quantity}</span>
+                                <button 
+                                  onClick={() => updateQuantity(item.id, item.quantity - 1)} 
+                                  disabled={loading || item.quantity <= 1}
+                                  className="w-8 h-8 rounded-lg hover:bg-gray-200 text-gray-600 font-bold transition-colors disabled:opacity-50"
+                                >
+                                  −
+                                </button>
                               </div>
+                              <button 
+                                onClick={() => removeItem(item.id)} 
+                                disabled={loading}
+                                className="text-gray-400 hover:text-red-500 transition-colors p-1.5 hover:bg-red-50 rounded-lg"
+                              >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
                             </div>
                           </div>
                         </div>
-                      ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Order Summary */}
+              <div className="lg:w-1/3">
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sticky top-20">
+                  <h2 className="text-lg font-bold text-gray-800 mb-4 pb-3 border-b border-gray-200">
+                    جزئیات سفارش
+                  </h2>
+                  
+                  <div className="space-y-3 text-sm">
+                    <div className="flex justify-between text-gray-600">
+                      <span>قیمت کالاها ({selectedItems.length} کالا)</span>
+                      <span>{selectedTotal.toLocaleString()} تومان</span>
                     </div>
-                    <div className='w-[100%] md:w-[25%] h-52 mt-8 p-5 rounded-lg bg-slate-100 mr-0 md:mr-10'>
-                      <div className='flex h-full flex-col justify-between align-middle'>
-                        <div className=' flex justify-between align-middle'>
-                          <span className='text-base md:text-lg '>جمع سبد خرید</span>
-                          <span className='text-lg md:text-xl font-bold'>{totalPrice} <span className='text-sm md:text-base'>تومان</span></span>
-                        </div>
-                        <div className='flex justify-between align-middle'>
-                          <span className='text-base md:text-lg '>سود شما از خرید</span>
-                          <span className='text-lg md:text-xl font-bold'>{totalProfit} <span className='text-sm md:text-base'>تومان</span> </span>
-                        </div>
-                        <div>
-                          <button className="w-full bg-[#da2f4e]  text-white py-2 rounded hover:bg-blue-600 transition duration-200 text-lg md:text-xl font-medium" >
-                            تکمیل سفارش و پرداخت
+                    
+                    <div className="flex justify-between text-gray-600">
+                      <span>هزینه ارسال</span>
+                      <span className="text-green-600">رایگان</span>
+                    </div>
+                    
+                    {discountPercent > 0 && (
+                      <div className="flex justify-between text-green-700 bg-green-50 p-2 rounded-lg">
+                        <div className="flex items-center gap-2">
+                          <span>تخفیف ({discountPercent}%)</span>
+                          <button 
+                            onClick={removeDiscount}
+                            className="text-gray-400 hover:text-red-500 text-xs"
+                          >
+                            ✕
                           </button>
                         </div>
-
-
+                        <span>- {Math.floor((selectedTotal * discountPercent) / 100).toLocaleString()} تومان</span>
                       </div>
-
+                    )}
+                    
+                    <div className="flex justify-between text-lg font-bold text-gray-800 pt-3 border-t border-gray-200">
+                      <span>مجموع</span>
+                      <span>{Math.floor(selectedTotal - (selectedTotal * discountPercent) / 100).toLocaleString()} تومان</span>
                     </div>
+                  </div>
 
+                  {/* Discount Code */}
+                  <div className="mt-5">
+                    <div className="flex gap-2">
+                      <input 
+                        type="text" 
+                        value={discountCode} 
+                        onChange={(e) => setDiscountCode(e.target.value)} 
+                        placeholder="کد تخفیف" 
+                        className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-colors"
+                        disabled={discountPercent > 0 || loading}
+                        dir="ltr"
+                      />
+                      <button 
+                        onClick={applyDiscount} 
+                        disabled={discountPercent > 0 || loading || !discountCode.trim()}
+                        className="bg-gray-800 hover:bg-gray-900 text-white px-5 py-2.5 rounded-xl font-medium transition-all duration-300 hover:shadow-lg hover:shadow-gray-800/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                      >
+                        {loading ? '...' : 'اعمال'}
+                      </button>
+                    </div>
+                    {discountPercent > 0 && (
+                      <p className="text-green-600 text-xs mt-2 flex items-center gap-1">
+                        <span>✓</span>
+                        <span>کد تخفیف با موفقیت اعمال شد</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <button 
+                    onClick={() => {
+                      if (selectedItems.length === 0) {
+                        showToastMessage('لطفاً حداقل یک کالا را انتخاب کنید', 'warning');
+                        return;
+                      }
+                      setShowAddressForm(true);
+                    }} 
+                    disabled={loading}
+                    className="w-full mt-5 bg-gray-800 hover:bg-gray-900 text-white font-medium py-3.5 rounded-xl transition-all duration-300 hover:shadow-lg hover:shadow-gray-800/20 active:scale-95 disabled:opacity-50"
+                  >
+                    ادامه فرآیند خرید
+                  </button>
+                  
+                  <button 
+                    onClick={() => navigate('/products')} 
+                    className="w-full mt-2 text-gray-500 hover:text-gray-700 text-sm font-medium py-2 transition-colors"
+                  >
+                    ← ادامه خرید
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Address Form */
+            <div className="max-w-2xl mx-auto">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8">
+                <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-200">
+                  <div className="bg-gray-800 text-white p-2.5 rounded-xl">📦</div>
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-800">اطلاعات ارسال</h2>
+                    <p className="text-sm text-gray-500">لطفاً اطلاعات خود را وارد کنید</p>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div className='px-5  '>
-                <div className="flex flex-col items-center justify-center py-20 mt-10 rounded-2xl shadow-xl bg-gray-100 text-gray-800">
-                  <FaShoppingCart className="text-7xl md:text-8xl mb-4 text-gray-500" />
-                  <p className="text:xl md:text-2xl mb-4">سبد خرید شما خالی است</p>
-                  <Link
-                    to={`/products/all`}
-                    className="px-6 py-3 text-lg md:text-xl  bg-blue-600 text-white rounded-lg shadow hover:bg-blue-500 transition duration-300 ease-in-out">
-                    بازگشت به فروشگاه
-                  </Link>
+                
+                {/* Order Summary Mini */}
+                <div className="mb-6 p-4 bg-gray-50 rounded-xl border border-gray-200">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">تعداد کالا:</span>
+                    <span className="font-medium text-gray-800">{selectedItems.length} عدد</span>
+                  </div>
+                  <div className="flex justify-between text-sm mt-1">
+                    <span className="text-gray-600">مبلغ قابل پرداخت:</span>
+                    <span className="font-bold text-gray-800">
+                      {Math.floor(selectedTotal - (selectedTotal * discountPercent) / 100).toLocaleString()} تومان
+                    </span>
+                  </div>
                 </div>
+                
+                <form onSubmit={handleCheckout} className="space-y-4">
+                  <div>
+                    <label className="block text-gray-700 font-medium text-sm mb-1.5">
+                      نام و نام خانوادگی <span className="text-red-500">*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      required 
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-colors" 
+                      value={shippingAddress.fullname} 
+                      onChange={(e) => setShippingAddress({...shippingAddress, fullname: e.target.value})}
+                      placeholder="مثال: علی رضایی"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium text-sm mb-1.5">
+                      شماره تماس <span className="text-red-500">*</span>
+                    </label>
+                    <input 
+                      type="tel" 
+                      required 
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-colors" 
+                      value={shippingAddress.phone} 
+                      onChange={(e) => setShippingAddress({...shippingAddress, phone: e.target.value})}
+                      placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium text-sm mb-1.5">
+                      شهر <span className="text-red-500">*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      required 
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-colors" 
+                      value={shippingAddress.city} 
+                      onChange={(e) => setShippingAddress({...shippingAddress, city: e.target.value})}
+                      placeholder="مثال: مشهد"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium text-sm mb-1.5">
+                      آدرس کامل <span className="text-red-500">*</span>
+                    </label>
+                    <textarea 
+                      required 
+                      rows="3" 
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-colors resize-none min-h-[90px]" 
+                      value={shippingAddress.address} 
+                      onChange={(e) => setShippingAddress({...shippingAddress, address: e.target.value})}
+                      placeholder="خیابان، پلاک، واحد، ..."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium text-sm mb-1.5">
+                      کد پستی
+                    </label>
+                    <input 
+                      type="text" 
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-colors" 
+                      value={shippingAddress.postalCode} 
+                      onChange={(e) => setShippingAddress({...shippingAddress, postalCode: e.target.value})}
+                      placeholder="کد پستی ۱۰ رقمی"
+                    />
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3 pt-3">
+                    <button 
+                      type="button" 
+                      onClick={() => setShowAddressForm(false)} 
+                      className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-medium transition-all duration-300 active:scale-95"
+                    >
+                      بازگشت
+                    </button>
+                    <button 
+                      type="submit" 
+                      disabled={loading}
+                      className="flex-1 bg-gray-800 hover:bg-gray-900 text-white py-3 rounded-xl font-medium transition-all duration-300 hover:shadow-lg hover:shadow-gray-800/20 active:scale-95 disabled:opacity-50"
+                    >
+                      {loading ? 'در حال ثبت...' : 'ثبت سفارش'}
+                    </button>
+                  </div>
+                </form>
               </div>
-            )}
-            <Footer />
-          </>
-        )
-      }
+            </div>
+          )}
+        </div>
+      </div>
+      <Footer />
     </>
-  )
+  );
 }

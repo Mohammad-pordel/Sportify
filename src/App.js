@@ -1,33 +1,42 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRoutes } from 'react-router-dom';
 import Routes from './routes';
-import Navbar from './components/Navbar/navbar';
-import ScrollToTop from './components/scrollTop/scrollTop';
-import Loader from './components/loder/loder'; 
-
+import ScrollToTop from './components/ScrollToTop';
+import PageLoader from './components/common/PageLoader';
 
 function App() {
-  let router = useRoutes(Routes);
-  const [loading, setLoading] = useState(true);
+  const router = useRoutes(Routes);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setTimeout(() => {
-      setLoading(false);
-    }, 2000);
+    const initializeApp = async () => {
+      try {
+        // اگر در آینده اطلاعات اولیه‌ای داری،
+        // اینجا دریافت کن.
+        //
+        // مثال:
+        // await getCurrentUser();
+        // await getCart();
+
+      } catch (error) {
+        console.error('App initialization error:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeApp();
   }, []);
 
+  if (isLoading) {
+    return <PageLoader />;
+  }
+
   return (
-    <>
-      {loading ? (
-        <Loader />
-      ) : (
-        <div className='font-DanaMedium'>
-          <ScrollToTop />
-          <Navbar />
-          {router}
-        </div>
-      )}
-    </>
+    <div className="font-DanaMedium">
+      {router}
+      <ScrollToTop />
+    </div>
   );
 }
 

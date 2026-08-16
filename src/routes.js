@@ -1,39 +1,31 @@
-import Home from './pages/home'
-import About from './pages/aboutus'
-import Products from './pages/products'
-import Product from './pages/product'
-import Card from './pages/card'
-import Login from './pages/login'
-import NotFoundPage from './pages/notFound'
-import SignUp from './pages/signUp'
-import Panel from './pages/panel'
-import Panelproducts from "./panel/Components/Products/Products";
-import Panelcomments from "./panel/Components/Comments/Comments";
-import Panelusers from "./panel/Components/Users/Users";
-import Panelorders from "./panel/Components/Orders/Orders";
-import Paneloffs from "./panel/Components/Offs/Offs";
-import Resume from './pages/myResume'
+// routes.js
+import React, { Suspense, lazy } from 'react';
+import PageLoader from './components/common/PageLoader';
 
+// Lazy load all pages
+const Home = lazy(() => import('./pages/home'));
+const About = lazy(() => import('./pages/aboutus'));
+const Products = lazy(() => import('./pages/products'));
+const Product = lazy(() => import('./pages/product'));
+const Card = lazy(() => import('./pages/card'));
+const NotFoundPage = lazy(() => import('./pages/notFound'));
+const Register = lazy(() => import('./pages/register'));
+
+// Wrapper component for lazy loading
+const LazyWrapper = ({ children }) => (
+    <Suspense fallback={<PageLoader />}>
+        {children}
+    </Suspense>
+);
 
 let routes = [
-    { path: '/', element: <Home /> },
-    { path: '/about', element: <About /> },
-    { path: '/products/:postID', element: <Products /> },
-    { path: '/product/:postID', element: <Product /> },
-    { path: '/card', element: <Card /> },
-    { path: '/login', element: <Login /> },
-    { path: '*', element: <NotFoundPage /> },
-    { path: '/sign', element: <SignUp /> },
-    {path: '/panel', element: <Panel />},
-    { path: '/panelproducts', element: <Panelproducts/> },
-    { path: '/panelcomments', element:<Panelcomments /> },
-    { path: '/panelusers', element:<Panelusers /> },
-    { path: '/panelorders', element:<Panelorders /> },
-    { path: '/paneloffs', element:<Paneloffs /> },
-    { path: '/myResume', element:<Resume /> },
-]
+    { path: '/', element: <LazyWrapper><Home /></LazyWrapper> },
+    { path: '/about', element: <LazyWrapper><About /></LazyWrapper> },
+    { path: '/products', element: <LazyWrapper><Products /></LazyWrapper> },
+    { path: "/product/:id", element: <LazyWrapper><Product /></LazyWrapper> },
+    { path: '/cart', element: <LazyWrapper><Card /></LazyWrapper> },
+    { path: '/register', element: <LazyWrapper><Register /></LazyWrapper> },
+    { path: '*', element: <LazyWrapper><NotFoundPage /></LazyWrapper> },
+];
 
-export default routes
-
-
-
+export default routes;

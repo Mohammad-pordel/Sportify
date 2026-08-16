@@ -3,38 +3,28 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@emotion/react": "^11.13.3",
-    "@emotion/styled": "^11.13.0",
-    "@mui/icons-material": "^6.1.4",
-    "@supabase/supabase-js": "^2.48.1",
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
+    "@supabase/supabase-js": "^2.112.3",
+    "axios": "^1.16.1",
+    "lucide-react": "^1.31.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-icon": "^1.0.0",
-    "react-icons": "^5.4.0",
-    "react-lazyload": "^3.2.1",
-    "react-loader-spinner": "^6.1.6",
-    "react-paginate": "^8.2.0",
-    "react-responsive": "^10.0.0",
+    "react-icons": "^5.7.0",
     "react-router-dom": "^6.27.0",
     "react-scripts": "5.0.1",
-    "react-toastify": "^11.0.3",
-    "swiper": "^11.2.0",
-    "web-vitals": "^2.1.4"
+    "react-spinners": "^0.17.0",
+    "swiper": "^11.2.0"
   },
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "runtil": "npx tailwindcss -i ./src/input.css -o ./public/main.css --watch"
+    "tailwind": "npx tailwindcss -i ./src/input.css -o ./public/main.css --watch"
   },
   "eslintConfig": {
     "extends": [
-      "react-app",
-      "react-app/jest"
+      "react-app"
     ]
   },
   "browserslist": {
@@ -50,6 +40,9 @@
     ]
   },
   "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14"
-  }
+  },
+  "packageManager": "pnpm@10.8.0+sha512.0e82714d1b5b43c74610193cb20734897c1d00de89d0e18420aebc5977fa13d780a9cb05734624e81ebd81cc876cd464794850641c48b9544326b5622ca29971"
 }
