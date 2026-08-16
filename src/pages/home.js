@@ -142,16 +142,7 @@ const Home = () => {
   // Loading State - Improved for mobile
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50" dir="rtl">
-        <Header scrolled={scrolled} />
-        <div className="flex items-center justify-center min-h-[calc(100vh-200px)] px-4">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-4 border-navy-700 border-t-transparent rounded-full animate-spin" />
-            <p className="text-gray-600 text-sm font-medium">در حال بارگذاری...</p>
-          </div>
-        </div>
-        <Footer />
-      </div>
+<PageLoader/>
     );
   }
 
