@@ -90,7 +90,7 @@ const HeroSection = () => {
       {/* Scroll Down Button */}
       <button
         onClick={scrollToNext}
-        className="absolute bottom-4 left-1/2 transform -translate-x-1/2 group z-20"
+        className="absolute bottom-8 md:bottom-4 left-1/2 transform -translate-x-1/2 group z-20"
         aria-label="اسکرول به پایین"
       >
         <div className="relative inline-block">
@@ -102,7 +102,7 @@ const HeroSection = () => {
             <span className="text-7xl sm:text-8xl md:text-[5.5rem] block leading-none drop-shadow-2xl">⚽</span>
 
             {/* Golden Arrow */}
-            <div className="absolute bottom-[1.8rem] sm:bottom-[2rem] right-[2rem] sm:right-[2.4rem] bg-black/70 hover:bg-gradient-to-br hover:from-amber-500 hover:to-yellow-500 transition-all duration-300 rounded-full p-1.5 sm:p-2 shadow-xl ring-2 ring-white/40 hover:ring-amber-400/80">
+            <div className="hidden md:block absolute bottom-[1.8rem] sm:bottom-[2rem] right-[2rem] sm:right-[2.4rem] bg-black/70 hover:bg-gradient-to-br hover:from-amber-500 hover:to-yellow-500 transition-all duration-300 rounded-full p-1.5 sm:p-2 shadow-xl ring-2 ring-white/40 hover:ring-amber-400/80">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 text-white"

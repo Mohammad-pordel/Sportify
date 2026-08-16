@@ -762,6 +762,10 @@ video {
   bottom: 1rem;
 }
 
+.bottom-8 {
+  bottom: 2rem;
+}
+
 .bottom-\[-25\%\] {
   bottom: -25%;
 }
