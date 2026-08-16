@@ -289,23 +289,7 @@ const Header = ({ scrolled }) => {
                         </div>
                       </div>
                       <div className="p-2">
-                        <Link
-                          to="/profile"
-                          onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-colors"
-                        >
-                          <HiOutlineUser className="w-5 h-5 text-gray-400" />
-                          <span>پروفایل من</span>
-                        </Link>
 
-                        <Link
-                          to="/wishlist"
-                          onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-colors"
-                        >
-                          <HiOutlineHeart className="w-5 h-5 text-gray-400" />
-                          <span>علاقه‌مندی‌ها</span>
-                        </Link>
                         <div className="border-t border-gray-700/50 my-1"></div>
                         <button
                           onClick={handleLogout}
