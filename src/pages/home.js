@@ -17,12 +17,15 @@ const Home = () => {
   const [popularProducts, setPopularProducts] = useState([]);
   const [categories, setCategories] = useState([]);
 
-  // Handle scroll for header
+  // Handle scroll for header - optimized for mobile
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
+      // Reduced threshold for mobile to trigger sooner
+      const threshold = window.innerWidth < 768 ? 30 : 50;
+      setScrolled(window.scrollY > threshold);
     };
-    window.addEventListener('scroll', handleScroll);
+    
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -136,19 +139,35 @@ const Home = () => {
     });
   };
 
-  // Error State
+  // Loading State - Improved for mobile
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50" dir="rtl">
+        <Header scrolled={scrolled} />
+        <div className="flex items-center justify-center min-h-[calc(100vh-200px)] px-4">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-12 h-12 border-4 border-navy-700 border-t-transparent rounded-full animate-spin" />
+            <p className="text-gray-600 text-sm font-medium">در حال بارگذاری...</p>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  // Error State - Improved for mobile with better touch targets
   if (error) {
     return (
-      <div className="min-h-screen bg-white" dir="rtl">
+      <div className="min-h-screen bg-gray-50" dir="rtl">
         <Header scrolled={scrolled} />
-        <div className="flex items-center justify-center min-h-[calc(100vh-200px)]">
-          <div className="text-center max-w-md mx-auto px-4">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h2 className="text-2xl font-bold text-navy-800 mb-2">خطا در بارگذاری</h2>
-            <p className="text-gray-600 mb-6">{error}</p>
+        <div className="flex items-center justify-center min-h-[calc(100vh-200px)] px-4 sm:px-6">
+          <div className="text-center max-w-sm w-full bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100">
+            <div className="text-5xl sm:text-6xl mb-4">⚠️</div>
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2">خطا در بارگذاری</h2>
+            <p className="text-gray-600 text-sm sm:text-base mb-6 leading-relaxed">{error}</p>
             <button 
               onClick={() => window.location.reload()} 
-              className="bg-navy-700 text-white px-8 py-3 rounded-lg font-bold hover:bg-navy-800 transition-colors duration-300"
+              className="w-full sm:w-auto bg-navy-700 text-white px-6 sm:px-8 py-3.5 rounded-xl font-bold hover:bg-navy-800 transition-colors duration-200 active:scale-[0.98] min-h-[48px] touch-manipulation"
             >
               تلاش مجدد
             </button>
@@ -164,55 +183,60 @@ const Home = () => {
   const popularProductsFormatted = formatProductsForSlider(popularProducts);
 
   return (
-    <div className="min-h-screen bg-gray-950/10" dir="rtl">
+    <div className="min-h-screen bg-gray-50" dir="rtl">
       <Header scrolled={scrolled} />
       
       {/* Hero Section */}
       <HeroSection />
       
-      {/* Categories Section */}
+      {/* Categories Section - Only render if there are categories */}
       {categories.length > 0 && (
         <CategorySection categories={categories} />
       )}
 
-      {/* New Products */}
-      {newProductsFormatted.length > 0 && (
-        <ProductSlider 
-          title="محصولات جدید و بروز"
-          subtitle="جدیدترین محصولات"
-          products={newProductsFormatted}
-          showDiscountBadge={true}
-        />
-      )}
+      {/* Product Sections - With consistent mobile spacing */}
+      <div className="space-y-6 sm:space-y-8 md:space-y-10 lg:space-y-12">
+        {/* New Products */}
+        {newProductsFormatted.length > 0 && (
+          <ProductSlider 
+            title="محصولات جدید و بروز"
+            subtitle="جدیدترین محصولات"
+            products={newProductsFormatted}
+            showDiscountBadge={true}
+          />
+        )}
 
-      {/* Discounted Products - Only odd id products */}
-      {discountedProductsFormatted.length > 0 && (
-        <ProductSlider 
-          title="محصولات با تخفیف ویژه"
-          subtitle="تخفیف‌های شگفت‌انگیز"
-          products={discountedProductsFormatted}
-          showDiscountBadge={true}
-        />
-      )}
+        {/* Discounted Products - Only odd id products */}
+        {discountedProductsFormatted.length > 0 && (
+          <ProductSlider 
+            title="محصولات با تخفیف ویژه"
+            subtitle="تخفیف‌های شگفت‌انگیز"
+            products={discountedProductsFormatted}
+            showDiscountBadge={true}
+          />
+        )}
 
-      {/* Popular Products */}
-      {popularProductsFormatted.length > 0 && (
-        <ProductSlider 
-          title="محصولات پرفروش"
-          subtitle="پرطرفدارترین‌ها"
-          products={popularProductsFormatted}
-          showDiscountBadge={true}
-        />
-      )}
+        {/* Popular Products */}
+        {popularProductsFormatted.length > 0 && (
+          <ProductSlider 
+            title="محصولات پرفروش"
+            subtitle="پرطرفدارترین‌ها"
+            products={popularProductsFormatted}
+            showDiscountBadge={true}
+          />
+        )}
+      </div>
 
-      {/* Empty State */}
+      {/* Empty State - Improved for mobile with better visual hierarchy */}
       {newProductsFormatted.length === 0 && 
        discountedProductsFormatted.length === 0 && 
        popularProductsFormatted.length === 0 && (
-        <div className="container mx-auto px-4 py-16 text-center">
-          <div className="text-6xl mb-4">🛍️</div>
-          <h2 className="text-2xl font-bold text-navy-800 mb-2">محصولی یافت نشد</h2>
-          <p className="text-gray-500">همین حالا به فروشگاه ما سر بزنید</p>
+        <div className="container mx-auto px-4 sm:px-6 py-12 sm:py-16 lg:py-20 text-center">
+          <div className="max-w-sm mx-auto">
+            <div className="text-6xl sm:text-7xl mb-4">🛍️</div>
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2">محصولی یافت نشد</h2>
+            <p className="text-gray-500 text-sm sm:text-base">همین حالا به فروشگاه ما سر بزنید</p>
+          </div>
         </div>
       )}
 

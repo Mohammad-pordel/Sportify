@@ -276,7 +276,7 @@ const Header = ({ scrolled }) => {
                   </button>
 
                   {isUserMenuOpen && (
-                    <div className="absolute left-0 mt-2 w-64 bg-gray-800/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-700/50 overflow-hidden z-50 animate-slideDown">
+                    <div className="absolute xs:right-0 md:left-0 mt-2 w-64 bg-gray-800/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-700/50 overflow-hidden z-50 animate-slideDown">
                       <div className="p-4 border-b border-gray-700/50 bg-gradient-to-r from-gray-800/80 to-gray-700/80">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-500 flex items-center justify-center text-gray-900 font-bold text-lg shadow-lg">
@@ -297,14 +297,7 @@ const Header = ({ scrolled }) => {
                           <HiOutlineUser className="w-5 h-5 text-gray-400" />
                           <span>پروفایل من</span>
                         </Link>
-                        <Link
-                          to="/orders"
-                          onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-colors"
-                        >
-                          <HiOutlineClipboardList className="w-5 h-5 text-gray-400" />
-                          <span>سفارشات</span>
-                        </Link>
+
                         <Link
                           to="/wishlist"
                           onClick={() => setIsUserMenuOpen(false)}

@@ -18,7 +18,7 @@ const HeroSection = () => {
           alt="زمینه ورزشی"
           className="w-full h-full object-cover scale-110"
         />
-        <div className="absolute inset-0 backdrop-blur-md bg-black/40"></div>
+        <div className="absolute inset-0 backdrop-blur-xs md:backdrop-blur-sm bg-black/40"></div>
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent"></div>
       </div>
 
