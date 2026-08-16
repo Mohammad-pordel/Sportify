@@ -442,22 +442,8 @@ const Header = ({ scrolled }) => {
     </span>
   )}
 </NavLink>
-            <Link
-              to="/orders"
-              onClick={() => setIsMenuOpen(false)}
-              className="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-300 hover:bg-white/10 transition-all duration-300 transform hover:scale-[1.02] active:scale-95"
-            >
-              <HiOutlineClipboardList className="w-6 h-6" />
-              <span className="text-sm">سفارشات</span>
-            </Link>
-            <Link
-              to="/wishlist"
-              onClick={() => setIsMenuOpen(false)}
-              className="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-300 hover:bg-white/10 transition-all duration-300 transform hover:scale-[1.02] active:scale-95"
-            >
-              <HiOutlineHeart className="w-6 h-6" />
-              <span className="text-sm">علاقه‌مندی‌ها</span>
-            </Link>
+
+
           </div>
 
           {/* Support */}
