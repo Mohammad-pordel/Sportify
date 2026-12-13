@@ -1,0 +1,434 @@
+/* ==========================================================================
+   ValiaSport Cinematic 3-Scene Scroll Storytelling Hero
+   Scenes: 01 ENERGY -> 02 MOVEMENT -> 03 PERFORMANCE
+   Architecture: 400vh track + 100svh sticky stage + 5 independent layers/scene
+   Driven by Framer Motion MotionValues (GPU transform/opacity, zero re-renders)
+   ========================================================================== */
+
+.vs-story-track {
+  position: relative;
+  height: 400vh;
+  height: 400svh;
+  background-color: #060a11;
+  color: #f8fafc;
+}
+
+.vs-story-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #060a11 0%, #0a1220 55%, #060a11 100%);
+}
+
+/* Layer 1: Background parallax planes (no filter:blur — pure radial gradients) */
+.vs-bg-grid {
+  position: absolute;
+  inset: -8% -12%;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 84px 84px;
+  mask-image: radial-gradient(circle at 50% 48%, #000 32%, transparent 82%);
+  -webkit-mask-image: radial-gradient(circle at 50% 48%, #000 32%, transparent 82%);
+  will-change: transform;
+}
+
+.vs-bg-amber-wash {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 52% 48% at 34% 56%,
+    rgba(250, 204, 92, 0.16) 0%,
+    rgba(245, 158, 11, 0.05) 45%,
+    transparent 74%
+  );
+  will-change: transform, opacity;
+}
+
+.vs-bg-navy-wash {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 58% 52% at 72% 38%,
+    rgba(58, 105, 168, 0.24) 0%,
+    rgba(35, 64, 102, 0.08) 50%,
+    transparent 76%
+  );
+  will-change: transform, opacity;
+}
+
+.vs-bg-product-spot {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 46% 46% at 32% 54%,
+    rgba(250, 204, 92, 0.22) 0%,
+    rgba(250, 204, 92, 0.05) 44%,
+    transparent 72%
+  );
+  will-change: transform, opacity;
+}
+
+/* Stage 2 diagonal studio energy band (pure transform, zero filter) */
+.vs-bg-diagonal-band {
+  position: absolute;
+  inset: -25% -15%;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(250, 204, 92, 0.055) 45%,
+    rgba(58, 105, 168, 0.09) 55%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+}
+
+/* Far-depth monumental watermark typography */
+.vs-bg-watermark {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+  font-weight: 900;
+  font-size: clamp(4.5rem, 15vw, 14rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(250, 204, 92, 0.09);
+  white-space: nowrap;
+  text-align: center;
+  will-change: transform, opacity;
+}
+
+/* Layer 2: Subject layers */
+.vs-subject-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+}
+
+.vs-subject-img {
+  width: 100%;
+  height: auto;
+  max-height: 82svh;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* Feather studio backdrop edges seamlessly into #060a11 */
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 54%, transparent 96%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 54%, transparent 96%);
+}
+
+.vs-subject-athlete {
+  max-width: min(64vw, 940px);
+  margin-right: auto;
+  margin-left: 2vw;
+}
+
+.vs-subject-motion {
+  max-width: min(66vw, 960px);
+}
+
+.vs-subject-product {
+  max-width: min(48vw, 720px);
+  margin-right: auto;
+  margin-left: 5vw;
+}
+
+/* Layer 3: Decorative Motion Graphics */
+.vs-graphics-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Layer 4: Typography layers */
+.vs-typo-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: 2.5rem;
+  padding-top: 5.25rem;
+  padding-bottom: 4.5rem;
+  display: flex;
+  align-items: center;
+}
+
+.vs-typo-panel {
+  position: absolute;
+  max-width: 560px;
+  pointer-events: none;
+}
+
+.vs-typo-right {
+  right: 2.5rem;
+}
+
+.vs-typo-left {
+  left: 2.5rem;
+}
+
+/* Only active scene accepts pointer interactions */
+.vs-story-track[data-stage="1"] .vs-scene1-interactive,
+.vs-story-track[data-stage="2"] .vs-scene2-interactive,
+.vs-story-track[data-stage="3"] .vs-scene3-interactive {
+  pointer-events: auto;
+}
+
+/* Bottom Stage Progress Rail */
+.vs-rail {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 0 2.5rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.vs-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  font-family: 'Dana', 'Dana Medium', sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  color: rgba(203, 213, 225, 0.58);
+  background: transparent;
+  border: 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+
+.vs-rail-btn:hover {
+  color: #f8fafc;
+}
+
+.vs-story-track[data-stage="1"] .vs-rail-btn[data-target="1"],
+.vs-story-track[data-stage="2"] .vs-rail-btn[data-target="2"],
+.vs-story-track[data-stage="3"] .vs-rail-btn[data-target="3"] {
+  color: #facc5c;
+  font-weight: 700;
+}
+
+.vs-rail-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+.vs-rail-bar-track {
+  position: relative;
+  height: 2px;
+  width: 220px;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.vs-rail-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #facc5c 0%, #f59e0b 100%);
+  transform-origin: right center;
+  will-change: transform;
+}
+
+/* Spec mask card in Scene 3 */
+.vs-spec-badge {
+  border: 1px solid rgba(250, 204, 92, 0.26);
+  background: rgba(10, 18, 32, 0.82);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.9rem;
+}
+
+/* ==========================================================================
+   Phase 2: Tablet (768px - 1023px) & Mobile (< 768px) Responsive Composition
+   ========================================================================== */
+@media (max-width: 1023px) {
+  .vs-typo-panel {
+    max-width: 360px;
+  }
+  .vs-subject-athlete,
+  .vs-subject-motion,
+  .vs-subject-product {
+    max-width: 46vw;
+  }
+}
+
+@media (max-width: 767px) {
+  .vs-story-track {
+    height: 320vh;
+    height: 320svh;
+  }
+
+  /* Dedicated portrait mobile composition: subject clears floating header and leaves room for text, CTA, rail, and bottom nav */
+  .vs-subject-layer {
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: clamp(3.85rem, 8svh, 4.5rem);
+    padding-inline: 0;
+  }
+
+  .vs-subject-img {
+    width: 100%;
+    height: clamp(270px, 56svh, 480px);
+    max-height: 56svh;
+    max-width: 440px;
+    margin-inline: auto;
+    object-fit: cover;
+    object-position: center 20%;
+    /* Smooth top & bottom portrait studio fade into #060a11 */
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 7%,
+      #000 68%,
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 7%,
+      #000 68%,
+      transparent 100%
+    );
+  }
+
+  .vs-subject-athlete,
+  .vs-subject-motion,
+  .vs-subject-product {
+    max-width: 440px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .vs-subject-product {
+    object-position: center 44%;
+  }
+
+  /* Mobile decorative watermark positioned gently in upper-mid depth */
+  .vs-bg-watermark {
+    top: 26%;
+    font-size: clamp(3.2rem, 15vw, 4.6rem);
+    -webkit-text-stroke: 1px rgba(250, 204, 92, 0.08);
+  }
+
+  .vs-typo-stage {
+    align-items: flex-end;
+    padding-inline: 1rem;
+    padding-top: 4rem;
+    padding-bottom: calc(var(--mobile-bottom-nav-clearance, 88px) + 3.25rem);
+  }
+
+  .vs-typo-stage::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: clamp(320px, 54%, 440px);
+    background: linear-gradient(
+      to top,
+      #060a11 0%,
+      rgba(6, 10, 17, 0.94) 54%,
+      rgba(6, 10, 17, 0.58) 78%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .vs-typo-panel,
+  .vs-typo-right,
+  .vs-typo-left {
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(var(--mobile-bottom-nav-clearance, 88px) + 3.25rem);
+    max-width: none;
+  }
+
+  .vs-hero-title {
+    font-size: clamp(1.35rem, 5.4vw, 1.75rem);
+    line-height: 1.28;
+    font-weight: 800;
+  }
+
+  .vs-hero-desc {
+    font-size: clamp(0.8rem, 3.3vw, 0.9rem);
+    line-height: 1.65;
+  }
+
+  .vs-rail {
+    bottom: var(--mobile-bottom-nav-clearance, 88px);
+    padding: 0 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .vs-rail-bar-track {
+    width: 100%;
+  }
+
+  .vs-rail-btn {
+    font-family: 'Dana', 'Dana Medium', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .vs-reduced-motion-content {
+    padding-bottom: calc(var(--mobile-bottom-nav-clearance, 88px) + 1.5rem);
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion Accessibility
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .vs-story-track {
+    height: auto;
+    min-height: 92svh;
+  }
+
+  .vs-story-sticky {
+    position: relative;
+    height: auto;
+    min-height: 92svh;
+    padding-bottom: 3rem;
+  }
+
+  .vs-bg-grid,
+  .vs-bg-amber-wash,
+  .vs-bg-navy-wash,
+  .vs-bg-product-spot,
+  .vs-subject-layer,
+  .vs-graphics-layer,
+  .vs-rail-bar-fill {
+    will-change: auto;
+  }
+}
