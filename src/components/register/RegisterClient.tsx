@@ -199,7 +199,7 @@ export default function RegisterClient() {
               <form onSubmit={handleLogin} className="space-y-4 sm:space-y-5">
                 <div>
                   <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5">
-                    ایمیل یا شماره موبایل
+                    ایمیل 
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -207,7 +207,7 @@ export default function RegisterClient() {
                       type="text"
                       required
                       dir="ltr"
-                      placeholder="name@example.com یا 09123456789"
+                      placeholder="name@example.com"
                       value={loginData.identifier}
                       onChange={(e) => setLoginData({ ...loginData, identifier: e.target.value })}
                       className="w-full pr-10 pl-4 py-3 text-sm bg-slate-50/60 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-yellow-500/30 focus:border-yellow-500 transition-all"
